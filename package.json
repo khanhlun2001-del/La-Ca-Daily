@@ -1,0 +1,16 @@
+{
+  "name": "la-ca-daily",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trang ghi daily nội bộ của La Cà (Google Apps Script + Google Sheets)",
+  "scripts": {
+    "login": "clasp login",
+    "create": "clasp create-script --type standalone --title \"La Ca Daily\" --rootDir src",
+    "push": "clasp push --force",
+    "open": "clasp open-script",
+    "deploy": "clasp push --force && clasp create-deployment --description \"La Ca Daily\""
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
+}
