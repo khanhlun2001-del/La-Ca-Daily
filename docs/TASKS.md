@@ -22,7 +22,7 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 
 ### Task 2: Tạo file Google Sheets tự động
 - Hàm `setupSheets()` trong `src/setup.gs`: tạo (nếu chưa có) 4 tab `NhanVien`, `Daily`, `CauChuyen`, `GopY` với đúng tên cột trong PLAN.md mục 5; lưu ID file vào Script Properties.
-- **Xong khi:** chạy `setupSheets()` một lần trong trình soạn Apps Script thì file Sheets có đủ 4 tab và hàng tiêu đề.
+- **Xong khi:** chạy `setupSheets()` một lần trong trình soạn Apps Script thì file Sheets có đủ 4 tab và hàng tiêu đề. ✅ Đã làm.
 
 ### Task 3: Lớp dữ liệu `db.gs`
 - Hàm chung: `readAll(tab)`, `append(tab, obj)`, `updateById(tab, id, patch)`, `findBy(tab, field, value)`. Dòng trả về dạng object theo tên cột. `id` tạo bằng `Utilities.getUuid()`.
