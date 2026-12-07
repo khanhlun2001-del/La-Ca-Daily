@@ -42,7 +42,7 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 - Trang `daily-form.html` với các trường ở PLAN.md mục 3. Ngày mặc định hôm nay, ca và bộ phận nhớ lựa chọn lần trước.
 - Gửi qua `google.script.run.saveDaily(data)`; máy chủ tự điền nhân viên (từ token), tên, thời gian (không tin dữ liệu từ trình duyệt).
 - Nếu hôm nay người đó đã ghi cùng ca thì hỏi "Sửa bản đã ghi?" thay vì tạo trùng.
-- **Xong khi:** gửi form tạo một dòng đúng trong tab `Daily`, hiện thông báo "Đã lưu, cảm ơn bạn!".
+- **Xong khi:** gửi form tạo một dòng đúng trong tab `Daily`, hiện thông báo "Đã lưu, cảm ơn bạn!". ✅ Đã làm.
 
 ### Task 6: Daily của tôi
 - Danh sách daily của người đang đăng nhập, mới nhất trước, 30 ngày gần nhất, có nút xem thêm. Được sửa bản của chính mình trong vòng 24 giờ.

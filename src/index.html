@@ -40,6 +40,36 @@
         <p id="coming-soon" class="muted" hidden>Phần này đang được xây dựng.</p>
         <button id="logout" class="btn-link">Đăng xuất</button>
       </section>
+
+      <!-- Ghi daily -->
+      <section id="view-daily-form" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Ghi daily</h2>
+        <form id="daily-form" class="card">
+          <label for="d-ngay">Ngày</label>
+          <input id="d-ngay" type="date" required>
+          <label>Ca làm</label>
+          <div id="d-ca" class="chips"></div>
+          <label for="d-bo-phan">Bộ phận</label>
+          <select id="d-bo-phan" required></select>
+          <label for="d-da-lam">Hôm nay đã làm gì? *</label>
+          <textarea id="d-da-lam" rows="5" maxlength="2000" required placeholder="Ví dụ: Mở quán, nhập 20kg cà phê, dọn kho"></textarea>
+          <label for="d-van-de">Vấn đề / khó khăn</label>
+          <textarea id="d-van-de" rows="2" maxlength="2000"></textarea>
+          <label for="d-can-ho-tro">Cần hỗ trợ gì</label>
+          <textarea id="d-can-ho-tro" rows="2" maxlength="2000"></textarea>
+          <label for="d-ngay-mai">Ngày mai dự định</label>
+          <textarea id="d-ngay-mai" rows="2" maxlength="2000"></textarea>
+          <label>Tâm trạng hôm nay</label>
+          <div id="d-tam-trang" class="chips emoji"></div>
+          <button type="submit" class="btn-primary">Lưu daily</button>
+          <p id="daily-error" class="error" hidden></p>
+        </form>
+        <div id="daily-done" class="card" hidden>
+          <p class="success">Đã lưu, cảm ơn bạn! 🙌</p>
+          <button class="btn back">Về trang chủ</button>
+        </div>
+      </section>
     </main>
 
     <script>
@@ -47,7 +77,7 @@
 
       function $(id) { return document.getElementById(id); }
       function show(id) {
-        ['loading', 'view-login', 'view-home'].forEach(function (v) { $(v).hidden = (v !== id); });
+        ['loading', 'view-login', 'view-home', 'view-daily-form'].forEach(function (v) { $(v).hidden = (v !== id); });
       }
 
       /** Gọi hàm phía máy chủ, trả Promise. */
@@ -58,6 +88,115 @@
           runner[fn].apply(runner, args);
         });
       }
+
+      var OPTIONS = null;
+
+      /** Gọi hàm cần đăng nhập: tự gửi token; hết phiên thì về trang đăng nhập. */
+      function callAuth(fn) {
+        var args = [fn, localStorage.getItem(TOKEN_KEY)].concat(Array.prototype.slice.call(arguments, 1));
+        return call.apply(null, args).catch(function (err) {
+          if (String(err && err.message).indexOf('HET_PHIEN') !== -1) {
+            showLogin();
+            throw new Error('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.');
+          }
+          throw err;
+        });
+      }
+
+      function loadOptions() {
+        if (OPTIONS) return Promise.resolve(OPTIONS);
+        return call('getOptions').then(function (o) { OPTIONS = o; return o; });
+      }
+
+      /** Nhóm nút chọn một (ca làm, tâm trạng). */
+      function renderChips(el, values, selected) {
+        el.innerHTML = '';
+        values.forEach(function (v) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip' + (v === selected ? ' on' : '');
+          b.textContent = v;
+          b.addEventListener('click', function () {
+            var wasOn = b.classList.contains('on');
+            el.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); });
+            if (!wasOn || !el.classList.contains('emoji')) b.classList.add('on');
+          });
+          el.appendChild(b);
+        });
+      }
+      function chipValue(el) {
+        var on = el.querySelector('.chip.on');
+        return on ? on.textContent : '';
+      }
+
+      var PAGES = {
+        'daily-form': showDailyForm
+      };
+
+      function showDailyForm() {
+        show('loading');
+        loadOptions().then(function (o) {
+          $('daily-form').reset();
+          $('daily-form').hidden = false;
+          $('daily-done').hidden = true;
+          $('daily-error').hidden = true;
+          $('d-ngay').value = o.today;
+          $('d-ngay').max = o.today;
+          renderChips($('d-ca'), o.ca, localStorage.getItem('lacadaily_last_ca') || '');
+          var sel = $('d-bo-phan');
+          sel.length = 0;
+          o.bo_phan.forEach(function (b) { sel.add(new Option(b, b)); });
+          sel.value = localStorage.getItem('lacadaily_last_bo_phan') || (CURRENT_USER && CURRENT_USER.bo_phan) || o.bo_phan[0];
+          renderChips($('d-tam-trang'), o.tam_trang, '');
+          show('view-daily-form');
+          window.scrollTo(0, 0);
+        }).catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      function submitDaily(overwrite) {
+        var data = {
+          ngay: $('d-ngay').value,
+          ca: chipValue($('d-ca')),
+          bo_phan: $('d-bo-phan').value,
+          da_lam: $('d-da-lam').value,
+          van_de: $('d-van-de').value,
+          can_ho_tro: $('d-can-ho-tro').value,
+          ngay_mai: $('d-ngay-mai').value,
+          tam_trang: chipValue($('d-tam-trang')),
+          overwrite: overwrite
+        };
+        if (!data.ca) return Promise.reject(new Error('Vui lòng chọn "Ca làm".'));
+        return callAuth('saveDaily', data).then(function (res) {
+          if (res.needConfirm) {
+            if (confirm('Bạn đã ghi daily ca ' + data.ca + ' ngày này rồi. Sửa bản đã ghi bằng nội dung mới?')) {
+              return submitDaily(true);
+            }
+            return;
+          }
+          localStorage.setItem('lacadaily_last_ca', data.ca);
+          localStorage.setItem('lacadaily_last_bo_phan', data.bo_phan);
+          $('daily-form').hidden = true;
+          $('daily-done').hidden = false;
+          window.scrollTo(0, 0);
+        });
+      }
+
+      $('daily-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true;
+        $('daily-error').hidden = true;
+        submitDaily(false).catch(function (err) {
+          $('daily-error').textContent = err.message;
+          $('daily-error').hidden = false;
+        }).finally(function () { btn.disabled = false; });
+      });
+
+      document.querySelectorAll('.back').forEach(function (b) {
+        b.addEventListener('click', function () { showHome(CURRENT_USER); });
+      });
+
+      var CURRENT_USER = null;
 
       function showLogin() {
         localStorage.removeItem(TOKEN_KEY);
@@ -74,6 +213,7 @@
       }
 
       function showHome(user) {
+        CURRENT_USER = user;
         $('user-name').textContent = user.ten;
         var isManager = user.vai_tro === 'quan_ly';
         document.querySelectorAll('.manager-only').forEach(function (el) { el.hidden = !isManager; });
@@ -102,7 +242,10 @@
       });
 
       document.querySelectorAll('.menu a').forEach(function (a) {
-        a.addEventListener('click', function () { $('coming-soon').hidden = false; });
+        a.addEventListener('click', function () {
+          var page = PAGES[a.dataset.page];
+          if (page) page(); else $('coming-soon').hidden = false;
+        });
       });
 
       // Mở trang: còn phiên đăng nhập thì vào thẳng trang chủ.
