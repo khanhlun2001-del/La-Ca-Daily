@@ -20,3 +20,7 @@ var OPTIONS = {
   bo_phan: ['Pha chế', 'Phục vụ', 'Bếp', 'Thu ngân', 'Quản lý'],
   tam_trang: ['😀', '🙂', '😐', '🙁']
 };
+
+/** Loại góp ý và trạng thái xử lý: [giá trị lưu trong Sheets, chữ hiển thị]. */
+var LOAI_GOP_Y = [['quy_trinh', 'Quy trình làm việc'], ['con_nguoi', 'Con người, đội ngũ'], ['khach_hang', 'Khách hàng, dịch vụ'], ['khac', 'Khác']];
+var TRANG_THAI_GOP_Y = [['moi', 'Mới'], ['dang_xu_ly', 'Đang xử lý'], ['xong', 'Đã xong']];

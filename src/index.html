@@ -125,6 +125,36 @@
         <ol id="story-list" class="timeline"></ol>
         <p id="story-empty" class="muted" hidden>Chưa có cột mốc nào. Quản lý có thể thêm cột mốc đầu tiên.</p>
       </section>
+
+      <!-- Góp ý -->
+      <section id="view-feedback" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Góp ý</h2>
+        <p class="muted">Mọi góp ý đều giúp La Cà tốt hơn. Bạn có thể gửi ẩn danh.</p>
+        <form id="fb-form" class="card">
+          <label for="fb-loai">Góp ý về</label>
+          <select id="fb-loai" required></select>
+          <label for="fb-noi-dung">Nội dung *</label>
+          <textarea id="fb-noi-dung" rows="5" maxlength="3000" required></textarea>
+          <label class="check"><input id="fb-an-danh" type="checkbox"> Gửi ẩn danh (quản lý không biết ai gửi)</label>
+          <button type="submit" class="btn-primary">Gửi góp ý</button>
+          <p id="fb-error" class="error" hidden></p>
+          <p id="fb-done" class="success" hidden></p>
+        </form>
+        <h3>Góp ý của tôi</h3>
+        <p class="muted small">Chỉ hiện góp ý không ẩn danh.</p>
+        <div id="fb-mine"></div>
+      </section>
+
+      <!-- Hộp góp ý (quản lý) -->
+      <section id="view-feedback-inbox" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Hộp góp ý</h2>
+        <label for="inbox-filter">Trạng thái</label>
+        <select id="inbox-filter"><option value="">Tất cả</option></select>
+        <p id="inbox-count" class="muted"></p>
+        <div id="inbox-list"></div>
+      </section>
     </main>
 
     <script>
@@ -132,7 +162,7 @@
 
       function $(id) { return document.getElementById(id); }
       function show(id) {
-        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine', 'view-daily-all', 'view-story'].forEach(function (v) { $(v).hidden = (v !== id); });
+        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine', 'view-daily-all', 'view-story', 'view-feedback', 'view-feedback-inbox'].forEach(function (v) { $(v).hidden = (v !== id); });
       }
 
       /** Gọi hàm phía máy chủ, trả Promise. */
@@ -188,8 +218,127 @@
         'daily-form': function () { showDailyForm(null); },
         'daily-mine': function () { showMine(1); },
         'daily-all': function () { showAll(true); },
-        'story': showStory
+        'story': showStory,
+        'feedback': showFeedback,
+        'feedback-inbox': showInbox
       };
+
+      function labelOf(pairs, code) {
+        for (var i = 0; i < pairs.length; i++) if (pairs[i][0] === code) return pairs[i][1];
+        return code;
+      }
+
+      function feedbackCard(g, o, manager) {
+        var card = el('article', 'card daily-card');
+        var head = el('div', 'daily-head');
+        head.appendChild(el('strong', '', labelOf(o.loai_gop_y, g.loai)));
+        head.appendChild(el('span', 'badge st-' + g.trang_thai, labelOf(o.trang_thai_gop_y, g.trang_thai)));
+        card.appendChild(head);
+        card.appendChild(el('p', 'muted small', formatDate(g.thoi_gian) + (manager ? ' · ' + g.nguoi_gui : '')));
+        card.appendChild(el('p', '', g.noi_dung));
+        if (!manager) {
+          if (g.phan_hoi) {
+            var r = el('p', 'reply');
+            r.appendChild(el('b', '', 'Quản lý phản hồi: '));
+            r.appendChild(document.createTextNode(g.phan_hoi));
+            card.appendChild(r);
+          }
+          return card;
+        }
+        var sel = el('select');
+        o.trang_thai_gop_y.forEach(function (p) { sel.add(new Option(p[1], p[0])); });
+        sel.value = g.trang_thai;
+        var ta = el('textarea');
+        ta.rows = 2;
+        ta.maxLength = 3000;
+        ta.placeholder = 'Phản hồi cho người gửi (không bắt buộc)';
+        ta.value = g.phan_hoi || '';
+        var btn = el('button', 'btn', 'Lưu');
+        var msg = el('p', 'small');
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          msg.textContent = '';
+          callAuth('updateFeedback', g.id, { trang_thai: sel.value, phan_hoi: ta.value }).then(function () {
+            msg.className = 'small success';
+            msg.textContent = 'Đã lưu.';
+            head.lastChild.textContent = labelOf(o.trang_thai_gop_y, sel.value);
+            head.lastChild.className = 'badge st-' + sel.value;
+          }).catch(function (err) {
+            msg.className = 'small error';
+            msg.textContent = err.message;
+          }).finally(function () { btn.disabled = false; });
+        });
+        [el('label', '', 'Trạng thái'), sel, el('label', '', 'Phản hồi'), ta, btn, msg].forEach(function (x) { card.appendChild(x); });
+        return card;
+      }
+
+      function showFeedback() {
+        show('loading');
+        loadOptions().then(function (o) {
+          $('fb-form').reset();
+          $('fb-error').hidden = true;
+          $('fb-done').hidden = true;
+          var sel = $('fb-loai');
+          sel.length = 0;
+          o.loai_gop_y.forEach(function (p) { sel.add(new Option(p[1], p[0])); });
+          return loadMyFeedback(o);
+        }).then(function () { show('view-feedback'); })
+          .catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      function loadMyFeedback(o) {
+        return callAuth('listMyFeedback').then(function (items) {
+          var box = $('fb-mine');
+          box.innerHTML = '';
+          if (!items.length) box.appendChild(el('p', 'muted', 'Chưa có góp ý nào.'));
+          items.forEach(function (g) { box.appendChild(feedbackCard(g, o, false)); });
+        });
+      }
+
+      $('fb-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true;
+        $('fb-error').hidden = true;
+        $('fb-done').hidden = true;
+        callAuth('sendFeedback', {
+          loai: $('fb-loai').value,
+          noi_dung: $('fb-noi-dung').value,
+          an_danh: $('fb-an-danh').checked
+        }).then(function (res) {
+          $('fb-noi-dung').value = '';
+          $('fb-an-danh').checked = false;
+          $('fb-done').textContent = res.an_danh ? 'Đã gửi ẩn danh. Cảm ơn bạn!' : 'Đã gửi. Cảm ơn bạn!';
+          $('fb-done').hidden = false;
+          return loadMyFeedback(OPTIONS);
+        }).catch(function (err) {
+          $('fb-error').textContent = err.message;
+          $('fb-error').hidden = false;
+        }).finally(function () { btn.disabled = false; });
+      });
+
+      function showInbox() {
+        show('loading');
+        loadOptions().then(function (o) {
+          fillSelect($('inbox-filter'), [], true);
+          o.trang_thai_gop_y.forEach(function (p) { $('inbox-filter').add(new Option(p[1], p[0])); });
+          return loadInbox();
+        }).then(function () { show('view-feedback-inbox'); })
+          .catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      function loadInbox() {
+        return callAuth('listFeedback', $('inbox-filter').value).then(function (items) {
+          $('inbox-count').textContent = items.length + ' góp ý';
+          var list = $('inbox-list');
+          list.innerHTML = '';
+          items.forEach(function (g) { list.appendChild(feedbackCard(g, OPTIONS, true)); });
+        });
+      }
+
+      $('inbox-filter').addEventListener('change', function () {
+        loadInbox().catch(function (err) { $('inbox-count').textContent = 'Lỗi: ' + err.message; });
+      });
 
       function showStory() {
         show('loading');

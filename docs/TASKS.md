@@ -70,11 +70,11 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 
 ### Task 10: Gửi góp ý
 - Form: loại góp ý, nội dung, ô tick "Gửi ẩn danh". Nếu ẩn danh thì **không lưu nhan_vien_id** (để trống cột).
-- **Xong khi:** góp ý ẩn danh không có nhan_vien_id trong Sheets.
+- **Xong khi:** góp ý ẩn danh không có nhan_vien_id trong Sheets. ✅ Đã làm (ẩn danh chỉ lưu ngày, không lưu giờ).
 
 ### Task 11: Hộp góp ý (quản lý)
 - Danh sách góp ý, lọc theo trạng thái; quản lý đổi trạng thái và viết phản hồi. Người gửi (không ẩn danh) thấy phản hồi ở trang Góp ý của mình.
-- **Xong khi:** đổi trạng thái lưu vào Sheets và hiện lại đúng.
+- **Xong khi:** đổi trạng thái lưu vào Sheets và hiện lại đúng. ✅ Đã làm.
 
 ## Giai đoạn 4: Giao diện & ảnh
 

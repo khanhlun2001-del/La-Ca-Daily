@@ -40,7 +40,7 @@ function checkDate_(ngay) {
 
 /** Các lựa chọn cho form + ngày hôm nay theo giờ Việt Nam. */
 function getOptions() {
-  return { ca: OPTIONS.ca, bo_phan: OPTIONS.bo_phan, tam_trang: OPTIONS.tam_trang, today: todayVN_() };
+  return { ca: OPTIONS.ca, bo_phan: OPTIONS.bo_phan, tam_trang: OPTIONS.tam_trang, loai_gop_y: LOAI_GOP_Y, trang_thai_gop_y: TRANG_THAI_GOP_Y, today: todayVN_() };
 }
 
 /**
