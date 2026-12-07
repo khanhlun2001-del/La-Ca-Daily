@@ -5,6 +5,8 @@
 
 var MAX_TEXT = 2000;      // giới hạn độ dài mỗi ô chữ
 var MAX_DAYS_BACK = 3;    // được ghi bù tối đa 3 ngày trước
+var EDIT_HOURS = 24;      // được sửa daily của mình trong 24 giờ sau khi ghi
+var PAGE_DAYS = 30;       // "Daily của tôi" mỗi lần tải thêm 30 ngày
 
 function todayVN_() {
   return Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
@@ -62,9 +64,28 @@ function saveDaily(token, data) {
     tam_trang: pickOne_(data.tam_trang, OPTIONS.tam_trang, 'Tâm trạng', false)
   };
 
-  var existing = readAll('Daily').filter(function (d) {
+  var all = readAll('Daily');
+
+  // Sửa một bản cụ thể từ trang "Daily của tôi".
+  if (data.editId) {
+    var target = all.filter(function (d) { return String(d.id) === String(data.editId); })[0];
+    if (!target || String(target.nhan_vien_id) !== String(user.id)) throw new Error('Không tìm thấy bản daily này.');
+    if (!canEdit_(target)) throw new Error('Chỉ sửa được trong vòng ' + EDIT_HOURS + ' giờ sau khi ghi.');
+    var clash = all.some(function (d) {
+      return String(d.id) !== String(target.id) && String(d.nhan_vien_id) === String(user.id) &&
+        String(d.ngay) === record.ngay && d.ca === record.ca;
+    });
+    if (clash) throw new Error('Bạn đã có bản daily khác cho ca ' + record.ca + ' ngày này.');
+    updateById('Daily', target.id, record);
+    return { saved: true, updated: true };
+  }
+
+  var existing = all.filter(function (d) {
     return String(d.nhan_vien_id) === String(user.id) && String(d.ngay) === record.ngay && d.ca === record.ca;
   })[0];
+  if (existing && !canEdit_(existing)) {
+    throw new Error('Bạn đã ghi ca ' + record.ca + ' ngày này hơn ' + EDIT_HOURS + ' giờ trước nên không sửa được nữa.');
+  }
 
   if (existing && data.overwrite !== true) {
     return { needConfirm: true };
@@ -78,4 +99,46 @@ function saveDaily(token, data) {
   record.ten = user.ten;
   append('Daily', record);
   return { saved: true, updated: false };
+}
+
+/** Còn trong 24 giờ kể từ lúc ghi thì được sửa. */
+function canEdit_(d) {
+  var t = new Date(d.thoi_gian_tao).getTime();
+  return !isNaN(t) && Date.now() - t < EDIT_HOURS * 3600 * 1000;
+}
+
+function daysAgo_(n) {
+  var d = new Date(todayVN_() + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Bỏ những cột trình duyệt không cần, thêm cờ canEdit. */
+function dailyForClient_(d) {
+  return {
+    id: d.id, ngay: String(d.ngay), ten: d.ten, ca: d.ca, bo_phan: d.bo_phan,
+    da_lam: d.da_lam, van_de: d.van_de, can_ho_tro: d.can_ho_tro, ngay_mai: d.ngay_mai,
+    tam_trang: d.tam_trang, link_anh: d.link_anh, canEdit: canEdit_(d)
+  };
+}
+
+function sortNewest_(a, b) {
+  if (String(a.ngay) !== String(b.ngay)) return String(a.ngay) < String(b.ngay) ? 1 : -1;
+  return String(a.thoi_gian_tao) < String(b.thoi_gian_tao) ? 1 : -1;
+}
+
+/**
+ * Daily của người đang đăng nhập, mới nhất trước.
+ * pages = 1 -> 30 ngày gần nhất; 2 -> 60 ngày; ... Trả { items, hasMore }.
+ */
+function listMyDaily(token, pages) {
+  var user = requireUser(token);
+  pages = Math.max(1, Math.min(Number(pages) || 1, 24));
+  var from = daysAgo_(PAGE_DAYS * pages - 1);
+  var mine = readAll('Daily').filter(function (d) { return String(d.nhan_vien_id) === String(user.id); });
+  var items = mine.filter(function (d) { return String(d.ngay) >= from; }).sort(sortNewest_);
+  return {
+    items: items.map(dailyForClient_),
+    hasMore: mine.some(function (d) { return String(d.ngay) < from; })
+  };
 }

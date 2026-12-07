@@ -49,15 +49,29 @@ Lấy link trang web: trong trình soạn Apps Script, **Triển khai → Quản
 
 Chạy lại `setupSheets` bao nhiêu lần cũng được, dữ liệu cũ không bị xóa.
 
-## Bước 5: Tạo tài khoản quản lý đầu tiên
+## Bước 5: Thêm nhân viên và mã PIN (làm trong Google Sheets)
 
-1. Trong trình soạn Apps Script, mở file **setup.gs**, tìm hàm **taoQuanLyDauTien**.
-2. Điền tên và mã PIN 6 số của bạn vào hai dòng `var TEN = '';` và `var PIN = '';` (ví dụ `var TEN = 'Khánh';`). Bấm **Lưu**.
-3. Chọn hàm **taoQuanLyDauTien**, bấm **Chạy**.
-4. Xóa PIN vừa điền (đổi lại thành `''`), bấm **Lưu**.
-5. Mở link Web App, chọn tên bạn, nhập PIN: thấy "Xin chào ..." và các nút quản lý là thành công.
+Lần đầu cập nhật từ bản cũ: chạy lại **setupSheets** một lần để có thêm cột `ma_pin_moi`.
 
-Nếu quên PIN: mở file Sheets, tab NhanVien, xóa dòng của bạn rồi làm lại bước này.
+Mở file **La Cà Daily - Dữ liệu**, tab **NhanVien**. Mỗi người một dòng:
+
+| Cột | Điền gì |
+|---|---|
+| `ten` | Tên hiển thị, ví dụ `Lan` (bắt buộc) |
+| `ma_pin_moi` | Mã PIN 6 số, ví dụ `482915` (bắt buộc khi thêm người mới) |
+| `vai_tro` | `quan_ly` cho bạn và quản lý; để trống = nhân viên |
+| `bo_phan` | Pha chế / Phục vụ / Bếp / Thu ngân / Quản lý (không bắt buộc) |
+| `email` | Không bắt buộc, dùng để gửi nhắc nhở sau này |
+
+Các cột `id`, `ma_pin_hash`, `dang_lam`, `ngay_vao` **để trống**, hệ thống tự điền.
+
+Mở link Web App: hệ thống tự mã hóa PIN và **xóa PIN khỏi Sheets** (nên bạn cần báo PIN cho nhân viên trước). Nếu ô `ma_pin_moi` hiện "LỖI...", sửa lại cho đủ 6 số.
+
+- **Quên PIN / đổi PIN:** gõ PIN mới vào `ma_pin_moi` của người đó.
+- **Nhân viên nghỉ:** đổi `dang_lam` thành `FALSE` (người đó bị đăng xuất ngay).
+- **Không xóa** dòng của người đã nghỉ, để giữ lịch sử daily.
+
+Bắt đầu bằng dòng của chính bạn (`vai_tro` = `quan_ly`), mở link Web App, chọn tên, nhập PIN: thấy "Xin chào ..." và các nút quản lý là thành công.
 
 ## Cập nhật sau này (giữ nguyên link)
 

@@ -40,6 +40,7 @@ function publicUser_(nv) {
 
 /** Danh sách tên để chọn ở trang đăng nhập (chỉ người đang làm). */
 function listStaffForLogin() {
+  syncStaffSheet();
   return readAll('NhanVien')
     .filter(isActive_)
     .map(function (nv) { return { id: nv.id, ten: nv.ten }; })
@@ -99,4 +100,53 @@ function setPin_(nhanVienId, pin) {
   var updated = updateById('NhanVien', nhanVienId, { ma_pin_hash: hashPin_(pin) });
   if (!updated) throw new Error('Không tìm thấy nhân viên ' + nhanVienId);
   return true;
+}
+
+/**
+ * Quản lý nhân viên ngay trong Google Sheets (tab NhanVien):
+ * - Thêm người: điền một dòng mới, chỉ cần cột ten và ma_pin_moi (6 số). Có thể điền bo_phan, vai_tro, email.
+ * - Đổi / cấp lại PIN: gõ PIN mới vào cột ma_pin_moi.
+ * - Cho nghỉ: đổi dang_lam thành FALSE.
+ * Mỗi khi ai đó mở trang đăng nhập, hàm này tự: tạo id cho dòng mới, điền mặc định
+ * (vai_tro = nhan_vien, dang_lam = TRUE, ngay_vao = hôm nay), chuyển ma_pin_moi thành
+ * ma_pin_hash rồi XÓA PIN gốc khỏi Sheets. Cũng có thể chạy tay trong trình soạn Apps Script.
+ */
+function syncStaffSheet() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = getSheet_('NhanVien');
+    var lastRow = sheet.getLastRow();
+    if (lastRow < 2) return 0;
+    var header = getHeader_(sheet);
+    var col = function (name) { return header.indexOf(name); };
+    if (col('ma_pin_moi') === -1) return 0;   // file cũ chưa có cột: chạy lại setupSheets()
+    var range = sheet.getRange(2, 1, lastRow - 1, header.length);
+    var rows = range.getValues();
+    var today = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+    var changed = 0;
+    rows.forEach(function (r) {
+      if (!String(r[col('ten')]).trim()) return;   // dòng trống
+      var before = r.join('\u0001');
+      if (!String(r[col('id')]).trim()) r[col('id')] = Utilities.getUuid();
+      if (!String(r[col('vai_tro')]).trim()) r[col('vai_tro')] = 'nhan_vien';
+      if (!String(r[col('dang_lam')]).trim()) r[col('dang_lam')] = 'TRUE';
+      if (!String(r[col('ngay_vao')]).trim()) r[col('ngay_vao')] = today;
+      var pin = String(r[col('ma_pin_moi')]).trim();
+      if (pin && pin.indexOf('LỖI') !== 0) {
+        if (/^\d{5}$/.test(pin)) pin = '0' + pin;   // Sheets có thể nuốt số 0 đầu
+        if (isValidPin_(pin)) {
+          r[col('ma_pin_hash')] = hashPin_(pin);
+          r[col('ma_pin_moi')] = '';
+        } else {
+          r[col('ma_pin_moi')] = 'LỖI: PIN phải gồm đúng 6 chữ số';
+        }
+      }
+      if (r.join('\u0001') !== before) changed++;
+    });
+    if (changed) range.setValues(rows.map(function (r) { return r.map(safeCell_); }));
+    return changed;
+  } finally {
+    lock.releaseLock();
+  }
 }

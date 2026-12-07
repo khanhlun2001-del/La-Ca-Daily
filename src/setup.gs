@@ -68,7 +68,7 @@ function removeDefaultTab_(ss) {
 }
 
 /**
- * CHẠY TAY MỘT LẦN để tạo tài khoản QUẢN LÝ đầu tiên (chính bạn).
+ * (Không bắt buộc) Cách cũ để tạo quản lý đầu tiên. Cách dễ hơn: thêm dòng trong tab NhanVien, xem docs/SETUP.md Bước 5.
  * 1. Sửa TEN và PIN ngay bên dưới (PIN gồm 6 chữ số, đừng dùng 123456).
  * 2. Bấm Lưu, chọn hàm taoQuanLyDauTien, bấm Chạy.
  * 3. Sau khi chạy xong, xóa PIN khỏi đây (đổi lại thành '') rồi Lưu.

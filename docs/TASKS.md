@@ -36,6 +36,10 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 - Trang chủ hiện tên người dùng, nút Đăng xuất, và menu theo vai trò (PLAN.md mục 4).
 - **Xong khi:** đúng PIN vào được, sai PIN bị từ chối, nhân viên nghỉ việc không đăng nhập được; nhân viên không thấy menu quản lý và gọi hàm quản lý bị từ chối. ✅ Đã làm.
 
+### Task 4b: Quản lý nhân viên trong Google Sheets (Khánh chọn, thay cho trang Quản lý nhân viên)
+- Thêm cột `ma_pin_moi` vào tab NhanVien. Quản lý thêm dòng (tên + PIN) hoặc gõ PIN mới thẳng trong Sheets; `syncStaffSheet()` tự tạo id, điền mặc định, mã hóa PIN rồi xóa PIN gốc, báo lỗi ngay trong ô nếu PIN sai định dạng.
+- **Xong khi:** thêm một dòng trong Sheets là đăng nhập được. ✅ Đã làm.
+
 ## Giai đoạn 2: Daily
 
 ### Task 5: Form ghi daily
@@ -46,7 +50,7 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 
 ### Task 6: Daily của tôi
 - Danh sách daily của người đang đăng nhập, mới nhất trước, 30 ngày gần nhất, có nút xem thêm. Được sửa bản của chính mình trong vòng 24 giờ.
-- **Xong khi:** chỉ thấy daily của mình; sửa được bản hôm nay, không sửa được bản cũ hơn 24 giờ.
+- **Xong khi:** chỉ thấy daily của mình; sửa được bản hôm nay, không sửa được bản cũ hơn 24 giờ. ✅ Đã làm.
 
 ### Task 7: Tổng hợp daily (quản lý)
 - Bộ lọc: khoảng ngày, người, bộ phận, ca. Hiện dạng thẻ, nổi bật các bản có "Vấn đề" hoặc "Cần hỗ trợ".
