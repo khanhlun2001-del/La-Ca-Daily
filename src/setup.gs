@@ -66,3 +66,30 @@ function removeDefaultTab_(ss) {
     }
   });
 }
+
+/**
+ * CHẠY TAY MỘT LẦN để tạo tài khoản QUẢN LÝ đầu tiên (chính bạn).
+ * 1. Sửa TEN và PIN ngay bên dưới (PIN gồm 6 chữ số, đừng dùng 123456).
+ * 2. Bấm Lưu, chọn hàm taoQuanLyDauTien, bấm Chạy.
+ * 3. Sau khi chạy xong, xóa PIN khỏi đây (đổi lại thành '') rồi Lưu.
+ * Các nhân viên khác sẽ được thêm từ trang "Quản lý nhân viên".
+ */
+function taoQuanLyDauTien() {
+  var TEN = '';   // ví dụ: 'Khánh'
+  var PIN = '';   // ví dụ: '482915'
+
+  if (!TEN || !isValidPin_(PIN)) {
+    throw new Error('Hãy điền TEN và PIN (6 chữ số) trong hàm taoQuanLyDauTien rồi chạy lại.');
+  }
+  var trung = readAll('NhanVien').filter(function (nv) { return nv.ten === TEN; });
+  if (trung.length) throw new Error('Đã có nhân viên tên "' + TEN + '". Dùng tên khác hoặc sửa trực tiếp trong Sheets.');
+  var nv = append('NhanVien', {
+    ten: TEN,
+    ma_pin_hash: hashPin_(PIN),
+    bo_phan: 'Quản lý',
+    vai_tro: 'quan_ly',
+    dang_lam: 'TRUE',
+    ngay_vao: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd')
+  });
+  Logger.log('Đã tạo quản lý "' + nv.ten + '". Mở link Web App và đăng nhập bằng PIN vừa đặt.');
+}

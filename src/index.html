@@ -7,8 +7,111 @@
   </head>
   <body>
     <main class="container">
-      <h1>Xin chào La Cà</h1>
-      <p>Trang ghi daily của đội ngũ La Cà đang được xây dựng.</p>
+      <h1>La Cà Daily</h1>
+
+      <p id="loading" class="muted">Đang tải...</p>
+
+      <!-- Trang đăng nhập -->
+      <section id="view-login" hidden>
+        <form id="login-form" class="card">
+          <label for="staff">Bạn là ai?</label>
+          <select id="staff" required>
+            <option value="">-- Chọn tên --</option>
+          </select>
+          <label for="pin">Mã PIN (6 số)</label>
+          <input id="pin" type="password" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="current-password" required>
+          <button type="submit" class="btn-primary">Đăng nhập</button>
+          <p id="login-error" class="error" hidden></p>
+        </form>
+      </section>
+
+      <!-- Trang chủ -->
+      <section id="view-home" hidden>
+        <p>Xin chào <strong id="user-name"></strong>!</p>
+        <nav class="menu">
+          <a class="btn-primary" data-page="daily-form">✍️ Ghi daily hôm nay</a>
+          <a class="btn" data-page="daily-mine">📒 Daily của tôi</a>
+          <a class="btn manager-only" data-page="daily-all">📊 Tổng hợp daily</a>
+          <a class="btn" data-page="story">📖 Câu chuyện La Cà</a>
+          <a class="btn" data-page="feedback">💬 Góp ý</a>
+          <a class="btn manager-only" data-page="feedback-inbox">📥 Hộp góp ý</a>
+          <a class="btn manager-only" data-page="staff">👥 Quản lý nhân viên</a>
+        </nav>
+        <p id="coming-soon" class="muted" hidden>Phần này đang được xây dựng.</p>
+        <button id="logout" class="btn-link">Đăng xuất</button>
+      </section>
     </main>
+
+    <script>
+      var TOKEN_KEY = 'lacadaily_token';
+
+      function $(id) { return document.getElementById(id); }
+      function show(id) {
+        ['loading', 'view-login', 'view-home'].forEach(function (v) { $(v).hidden = (v !== id); });
+      }
+
+      /** Gọi hàm phía máy chủ, trả Promise. */
+      function call(fn) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        return new Promise(function (resolve, reject) {
+          var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          runner[fn].apply(runner, args);
+        });
+      }
+
+      function showLogin() {
+        localStorage.removeItem(TOKEN_KEY);
+        show('loading');
+        call('listStaffForLogin').then(function (staff) {
+          var sel = $('staff');
+          sel.length = 1;
+          staff.forEach(function (s) { sel.add(new Option(s.ten, s.id)); });
+          sel.value = localStorage.getItem('lacadaily_last_staff') || '';
+          show('view-login');
+        }).catch(function (err) {
+          $('loading').textContent = 'Lỗi: ' + err.message;
+        });
+      }
+
+      function showHome(user) {
+        $('user-name').textContent = user.ten;
+        var isManager = user.vai_tro === 'quan_ly';
+        document.querySelectorAll('.manager-only').forEach(function (el) { el.hidden = !isManager; });
+        $('coming-soon').hidden = true;
+        show('view-home');
+      }
+
+      $('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = e.target.querySelector('button');
+        btn.disabled = true;
+        $('login-error').hidden = true;
+        call('login', $('staff').value, $('pin').value).then(function (res) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          localStorage.setItem('lacadaily_last_staff', $('staff').value);
+          $('pin').value = '';
+          showHome(res.user);
+        }).catch(function (err) {
+          $('login-error').textContent = err.message;
+          $('login-error').hidden = false;
+        }).finally(function () { btn.disabled = false; });
+      });
+
+      $('logout').addEventListener('click', function () {
+        call('logout', localStorage.getItem(TOKEN_KEY)).finally(showLogin);
+      });
+
+      document.querySelectorAll('.menu a').forEach(function (a) {
+        a.addEventListener('click', function () { $('coming-soon').hidden = false; });
+      });
+
+      // Mở trang: còn phiên đăng nhập thì vào thẳng trang chủ.
+      var saved = localStorage.getItem(TOKEN_KEY);
+      if (saved) {
+        call('getMe', saved).then(showHome).catch(showLogin);
+      } else {
+        showLogin();
+      }
+    </script>
   </body>
 </html>
