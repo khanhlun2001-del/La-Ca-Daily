@@ -16,7 +16,7 @@
 | Vai trò | Làm được gì |
 |---|---|
 | **Nhân viên** | Ghi daily của mình, xem lại daily cũ của mình, đọc trang Câu chuyện, gửi góp ý |
-| **Quản lý / Chủ quán** (Khánh) | Xem daily của tất cả mọi người, lọc theo ngày/người/bộ phận, xem góp ý, đổi trạng thái góp ý, thêm cột mốc vào Câu chuyện, quản lý danh sách nhân viên |
+| **Quản lý / Chủ quán** (Khánh) | Xem daily của tất cả mọi người, lọc theo ngày/người/bộ phận, xem góp ý, đổi trạng thái góp ý, thêm cột mốc vào Câu chuyện, quản lý danh sách nhân viên (trong Google Sheets) |
 
 ## 3. Nội dung một bản daily
 
@@ -45,7 +45,8 @@ Trang chủ
 ├── Câu chuyện La Cà         (dòng thời gian các cột mốc, có ảnh)
 ├── Góp ý                    (form gửi góp ý, tick "ẩn danh")
 │   └── Hộp góp ý            (chỉ quản lý: danh sách + trạng thái Mới / Đang xử lý / Đã xong)
-└── Quản lý nhân viên        (chỉ quản lý: thêm/bớt người, đổi vai trò)
+
+Quản lý nhân viên: làm thẳng trong Google Sheets, tab NhanVien (thêm dòng, gõ PIN vào cột ma_pin_moi, đổi dang_lam = FALSE khi nghỉ).
 ```
 
 Giao diện ưu tiên **điện thoại** (nhân viên ghi bằng điện thoại cuối ca), chữ to, ít bước bấm.
@@ -59,7 +60,7 @@ Giao diện ưu tiên **điện thoại** (nhân viên ghi bằng điện thoạ
 | **Lưu dữ liệu** | Một file **Google Sheets** trên Google Drive của La Cà, mỗi loại dữ liệu một tab | Miễn phí, mở ra xem/sửa như Excel, tự sao lưu, quen thuộc với người không chuyên |
 | **Ảnh** | Một thư mục **Google Drive** | Miễn phí 15GB, chia sẻ dễ |
 | **Trang web** | **Google Apps Script Web App** (HTML + JavaScript) | Không cần thuê máy chủ, không cần tên miền, chạy trên hạ tầng Google |
-| **Đăng nhập** | **Tên + mã PIN 6 số** do quản lý cấp cho từng nhân viên | Nhân viên không cần tài khoản Google; quản lý đổi/khóa mã dễ dàng trong trang Quản lý nhân viên |
+| **Đăng nhập** | **Tên + mã PIN 6 số** do quản lý cấp cho từng nhân viên | Nhân viên không cần tài khoản Google; quản lý thêm người, đổi/khóa mã ngay trong Google Sheets |
 | **Mã nguồn** | Repo GitHub này, đẩy lên Apps Script bằng công cụ `clasp` | Codex/Claude sửa code trong repo, có lịch sử thay đổi |
 | **AI tóm tắt** | **Gemini** đọc file Google Sheets | Hỏi Gemini kiểu "tóm tắt daily tuần này", "ai hay gặp vấn đề gì" |
 
@@ -81,7 +82,7 @@ Giao diện ưu tiên **điện thoại** (nhân viên ghi bằng điện thoạ
 
 | Tab | Cột |
 |---|---|
-| `NhanVien` | id, ten, ma_pin_hash, email, bo_phan, vai_tro (nhan_vien / quan_ly), dang_lam (TRUE/FALSE), ngay_vao |
+| `NhanVien` | id, ten, ma_pin_hash, email, bo_phan, vai_tro (nhan_vien / quan_ly), dang_lam (TRUE/FALSE), ngay_vao, ma_pin_moi (quản lý gõ PIN vào đây, hệ thống tự mã hóa rồi xóa) |
 | `Daily` | id, thoi_gian_tao, ngay, nhan_vien_id, ten, ca, bo_phan, da_lam, van_de, can_ho_tro, ngay_mai, tam_trang, link_anh |
 | `CauChuyen` | id, ngay, tieu_de, noi_dung, link_anh, nguoi_viet |
 | `GopY` | id, thoi_gian, nhan_vien_id (trống nếu ẩn danh), loai (quy_trinh / con_nguoi / khach_hang / khac), noi_dung, trang_thai (moi / dang_xu_ly / xong), phan_hoi |

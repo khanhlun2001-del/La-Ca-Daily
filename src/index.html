@@ -35,7 +35,6 @@
           <a class="btn" data-page="story">📖 Câu chuyện La Cà</a>
           <a class="btn" data-page="feedback">💬 Góp ý</a>
           <a class="btn manager-only" data-page="feedback-inbox">📥 Hộp góp ý</a>
-          <a class="btn manager-only" data-page="staff">👥 Quản lý nhân viên</a>
         </nav>
         <p id="coming-soon" class="muted" hidden>Phần này đang được xây dựng.</p>
         <button id="logout" class="btn-link">Đăng xuất</button>
@@ -44,7 +43,7 @@
       <!-- Ghi daily -->
       <section id="view-daily-form" hidden>
         <button class="btn-link back">← Về trang chủ</button>
-        <h2>Ghi daily</h2>
+        <h2 id="daily-title">Ghi daily</h2>
         <form id="daily-form" class="card">
           <label for="d-ngay">Ngày</label>
           <input id="d-ngay" type="date" required>
@@ -70,6 +69,15 @@
           <button class="btn back">Về trang chủ</button>
         </div>
       </section>
+
+      <!-- Daily của tôi -->
+      <section id="view-daily-mine" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Daily của tôi</h2>
+        <div id="mine-list"></div>
+        <p id="mine-empty" class="muted" hidden>Bạn chưa ghi daily nào trong khoảng này.</p>
+        <button id="mine-more" class="btn" hidden>Xem thêm</button>
+      </section>
     </main>
 
     <script>
@@ -77,7 +85,7 @@
 
       function $(id) { return document.getElementById(id); }
       function show(id) {
-        ['loading', 'view-login', 'view-home', 'view-daily-form'].forEach(function (v) { $(v).hidden = (v !== id); });
+        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine'].forEach(function (v) { $(v).hidden = (v !== id); });
       }
 
       /** Gọi hàm phía máy chủ, trả Promise. */
@@ -130,10 +138,64 @@
       }
 
       var PAGES = {
-        'daily-form': showDailyForm
+        'daily-form': function () { showDailyForm(null); },
+        'daily-mine': function () { showMine(1); }
       };
 
-      function showDailyForm() {
+      var EDITING = null;   // bản daily đang sửa (null = ghi mới)
+      var MINE_PAGES = 1;
+
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text) e.textContent = text;   // textContent: không bao giờ chèn HTML từ dữ liệu
+        return e;
+      }
+
+      function formatDate(iso) {
+        var p = String(iso).split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+      }
+
+      /** Một thẻ daily (dùng lại cho trang Tổng hợp sau này). */
+      function dailyCard(d, opts) {
+        var card = el('article', 'card daily-card');
+        var head = el('div', 'daily-head');
+        head.appendChild(el('strong', '', formatDate(d.ngay) + ' · Ca ' + d.ca));
+        head.appendChild(el('span', 'muted', (opts && opts.showName ? d.ten + ' · ' : '') + d.bo_phan + (d.tam_trang ? ' ' + d.tam_trang : '')));
+        card.appendChild(head);
+        [['Đã làm', d.da_lam], ['Vấn đề', d.van_de], ['Cần hỗ trợ', d.can_ho_tro], ['Ngày mai', d.ngay_mai]].forEach(function (f) {
+          if (!f[1]) return;
+          var row = el('p', f[0] === 'Vấn đề' || f[0] === 'Cần hỗ trợ' ? 'flag' : '');
+          row.appendChild(el('b', '', f[0] + ': '));
+          row.appendChild(document.createTextNode(f[1]));
+          card.appendChild(row);
+        });
+        if (opts && opts.editable && d.canEdit) {
+          var btn = el('button', 'btn-link', '✏️ Sửa');
+          btn.addEventListener('click', function () { showDailyForm(d); });
+          card.appendChild(btn);
+        }
+        return card;
+      }
+
+      function showMine(pages) {
+        MINE_PAGES = pages;
+        show('loading');
+        callAuth('listMyDaily', pages).then(function (res) {
+          var list = $('mine-list');
+          list.innerHTML = '';
+          res.items.forEach(function (d) { list.appendChild(dailyCard(d, { editable: true })); });
+          $('mine-empty').hidden = res.items.length > 0;
+          $('mine-more').hidden = !res.hasMore;
+          show('view-daily-mine');
+        }).catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      $('mine-more').addEventListener('click', function () { showMine(MINE_PAGES + 1); });
+
+      function showDailyForm(editing) {
+        EDITING = editing;
         show('loading');
         loadOptions().then(function (o) {
           $('daily-form').reset();
@@ -148,6 +210,17 @@
           o.bo_phan.forEach(function (b) { sel.add(new Option(b, b)); });
           sel.value = localStorage.getItem('lacadaily_last_bo_phan') || (CURRENT_USER && CURRENT_USER.bo_phan) || o.bo_phan[0];
           renderChips($('d-tam-trang'), o.tam_trang, '');
+          $('daily-title').textContent = editing ? 'Sửa daily' : 'Ghi daily';
+          if (editing) {
+            $('d-ngay').value = editing.ngay;
+            renderChips($('d-ca'), o.ca, editing.ca);
+            sel.value = editing.bo_phan;
+            $('d-da-lam').value = editing.da_lam || '';
+            $('d-van-de').value = editing.van_de || '';
+            $('d-can-ho-tro').value = editing.can_ho_tro || '';
+            $('d-ngay-mai').value = editing.ngay_mai || '';
+            renderChips($('d-tam-trang'), o.tam_trang, editing.tam_trang || '');
+          }
           show('view-daily-form');
           window.scrollTo(0, 0);
         }).catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
@@ -163,7 +236,8 @@
           can_ho_tro: $('d-can-ho-tro').value,
           ngay_mai: $('d-ngay-mai').value,
           tam_trang: chipValue($('d-tam-trang')),
-          overwrite: overwrite
+          overwrite: overwrite,
+          editId: EDITING ? EDITING.id : ''
         };
         if (!data.ca) return Promise.reject(new Error('Vui lòng chọn "Ca làm".'));
         return callAuth('saveDaily', data).then(function (res) {
