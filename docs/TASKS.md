@@ -1,6 +1,6 @@
 # Danh sách task cho Codex
 
-Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi task một Pull Request.** Đọc [PLAN.md](PLAN.md) trước khi bắt đầu.
+Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi task một Pull Request.** Đọc [PLAN.md](PLAN.md) trước khi bắt đầu. Người viết code: Claude (có thể giao một số task cho Codex).
 
 ## Quy ước chung (áp dụng cho mọi task)
 
@@ -15,10 +15,10 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 ## Giai đoạn 1: Nền móng
 
 ### Task 1: Khung dự án Apps Script
-- Tạo `src/appsscript.json` (timezone `Asia/Ho_Chi_Minh`, webapp `executeAs: USER_DEPLOYING`, `access: ANYONE` (cần Google login)), `src/Code.gs` có `doGet()` trả về `index.html`.
+- Tạo `src/appsscript.json` (timezone `Asia/Ho_Chi_Minh`, webapp `executeAs: USER_DEPLOYING`, `access: ANYONE_ANONYMOUS`; đăng nhập do trang tự làm bằng mã PIN, xem Task 4), `src/Code.gs` có `doGet()` trả về `index.html`.
 - Tạo `.clasp.json.example`, `package.json` có script `push` / `deploy` dùng `@google/clasp`.
 - Viết `docs/SETUP.md`: từng bước cho người không chuyên (cài Node, `npx clasp login`, `clasp create`, `clasp push`, triển khai Web App).
-- **Xong khi:** mở link Web App thấy dòng "Xin chào La Cà".
+- **Xong khi:** mở link Web App thấy dòng "Xin chào La Cà". ✅ Đã làm.
 
 ### Task 2: Tạo file Google Sheets tự động
 - Hàm `setupSheets()` trong `src/setup.gs`: tạo (nếu chưa có) 4 tab `NhanVien`, `Daily`, `CauChuyen`, `GopY` với đúng tên cột trong PLAN.md mục 5; lưu ID file vào Script Properties.
@@ -28,17 +28,19 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 - Hàm chung: `readAll(tab)`, `append(tab, obj)`, `updateById(tab, id, patch)`, `findBy(tab, field, value)`. Dòng trả về dạng object theo tên cột. `id` tạo bằng `Utilities.getUuid()`.
 - **Xong khi:** có hàm `testDb()` thêm rồi đọc lại một dòng thử thành công.
 
-### Task 4: Đăng nhập và phân quyền
-- `auth.gs`: `currentUser()` lấy `Session.getActiveUser().getEmail()`, tra tab `NhanVien`; trả về `{email, ten, bo_phan, vai_tro}` hoặc `null`.
-- `doGet()`: nếu không có trong danh sách hoặc `dang_lam` = FALSE thì hiện trang "Bạn chưa có quyền, liên hệ quản lý".
-- Trang chủ hiện tên người dùng và menu theo vai trò (PLAN.md mục 4).
-- **Xong khi:** email trong danh sách vào được, email ngoài danh sách bị chặn; nhân viên không thấy menu quản lý.
+### Task 4: Đăng nhập bằng mã PIN và phân quyền
+- Trang đăng nhập: chọn tên trong danh sách nhân viên `dang_lam` = TRUE, nhập mã PIN 6 số.
+- `auth.gs`: `login(nhanVienId, pin)` so sánh SHA-256 của (pin + muối lưu trong Script Properties) với `ma_pin_hash`; đúng thì tạo token ngẫu nhiên, lưu vào `CacheService` 12 giờ, trả token cho trình duyệt (lưu `localStorage`). Sai 5 lần liên tiếp thì khóa 15 phút.
+- Mọi hàm phía máy chủ nhận token và gọi `requireUser(token)` / `requireManager(token)`; không bao giờ tin tên hay vai trò gửi từ trình duyệt.
+- Hàm `setPin(nhanVienId, pin)` chạy tay trong trình soạn Apps Script để tạo mã cho người quản lý đầu tiên.
+- Trang chủ hiện tên người dùng, nút Đăng xuất, và menu theo vai trò (PLAN.md mục 4).
+- **Xong khi:** đúng PIN vào được, sai PIN bị từ chối, nhân viên nghỉ việc không đăng nhập được; nhân viên không thấy menu quản lý và gọi hàm quản lý bị từ chối.
 
 ## Giai đoạn 2: Daily
 
 ### Task 5: Form ghi daily
 - Trang `daily-form.html` với các trường ở PLAN.md mục 3. Ngày mặc định hôm nay, ca và bộ phận nhớ lựa chọn lần trước.
-- Gửi qua `google.script.run.saveDaily(data)`; máy chủ tự điền email, tên, thời gian (không tin dữ liệu từ trình duyệt).
+- Gửi qua `google.script.run.saveDaily(data)`; máy chủ tự điền nhân viên (từ token), tên, thời gian (không tin dữ liệu từ trình duyệt).
 - Nếu hôm nay người đó đã ghi cùng ca thì hỏi "Sửa bản đã ghi?" thay vì tạo trùng.
 - **Xong khi:** gửi form tạo một dòng đúng trong tab `Daily`, hiện thông báo "Đã lưu, cảm ơn bạn!".
 
@@ -63,8 +65,8 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 - **Xong khi:** thêm cột mốc thì hiện đúng thứ tự thời gian.
 
 ### Task 10: Gửi góp ý
-- Form: loại góp ý, nội dung, ô tick "Gửi ẩn danh". Nếu ẩn danh thì **không lưu email** (để trống cột).
-- **Xong khi:** góp ý ẩn danh không có email trong Sheets.
+- Form: loại góp ý, nội dung, ô tick "Gửi ẩn danh". Nếu ẩn danh thì **không lưu nhan_vien_id** (để trống cột).
+- **Xong khi:** góp ý ẩn danh không có nhan_vien_id trong Sheets.
 
 ### Task 11: Hộp góp ý (quản lý)
 - Danh sách góp ý, lọc theo trạng thái; quản lý đổi trạng thái và viết phản hồi. Người gửi (không ẩn danh) thấy phản hồi ở trang Góp ý của mình.
@@ -87,5 +89,5 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 - **Xong khi:** chạy tay hàm `sendWeeklySummary()` nhận được email đúng số liệu.
 
 ### Task 15: Nhắc ghi daily (nếu Khánh đồng ý)
-- Trigger 21h hằng ngày gửi email nhắc người chưa ghi.
+- Trigger 21h hằng ngày gửi email nhắc người chưa ghi (chỉ người có email trong `NhanVien`).
 - **Xong khi:** chỉ người chưa ghi nhận email.
