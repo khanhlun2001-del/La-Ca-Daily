@@ -66,7 +66,7 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 ### Task 9: Trang Câu chuyện La Cà
 - Hiện tab `CauChuyen` dạng dòng thời gian dọc (cũ nhất ở trên), mỗi cột mốc có ngày, tiêu đề, nội dung, ảnh.
 - Quản lý có nút "Thêm cột mốc" (form đơn giản).
-- **Xong khi:** thêm cột mốc thì hiện đúng thứ tự thời gian.
+- **Xong khi:** thêm cột mốc thì hiện đúng thứ tự thời gian. ✅ Đã làm. (Quản lý cũng có thể thêm/sửa thẳng trong tab CauChuyen.)
 
 ### Task 10: Gửi góp ý
 - Form: loại góp ý, nội dung, ô tick "Gửi ẩn danh". Nếu ẩn danh thì **không lưu nhan_vien_id** (để trống cột).
