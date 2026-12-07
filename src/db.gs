@@ -16,6 +16,15 @@ function getHeader_(sheet) {
   return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
 }
 
+/**
+ * Chặn "công thức độc": chữ bắt đầu bằng = + - @ sẽ bị Sheets hiểu là công thức.
+ * Thêm dấu ' phía trước để Sheets lưu nguyên văn (dấu ' không hiện ra khi đọc lại).
+ */
+function safeCell_(v) {
+  if (typeof v === 'string' && /^[=+\-@]/.test(v)) return "'" + v;
+  return v;
+}
+
 function rowToObject_(header, row) {
   var obj = {};
   header.forEach(function (col, i) {
@@ -50,7 +59,7 @@ function append(tab, obj) {
     var record = Object.assign({}, obj);
     if (!record.id) record.id = Utilities.getUuid();
     var row = header.map(function (col) {
-      return record[col] === undefined || record[col] === null ? '' : record[col];
+      return record[col] === undefined || record[col] === null ? '' : safeCell_(record[col]);
     });
     sheet.appendRow(row);
     return rowToObject_(header, row);
@@ -77,7 +86,8 @@ function updateById(tab, id, patch) {
       header.forEach(function (col, c) {
         if (col !== 'id' && patch.hasOwnProperty(col)) row[c] = patch[col];
       });
-      range.setValues([row]);
+      // Ghi lại cả dòng: chặn công thức cho mọi ô, kể cả ô cũ đọc ra đã mất dấu '.
+      range.setValues([row.map(safeCell_)]);
       return rowToObject_(header, row);
     }
     return null;

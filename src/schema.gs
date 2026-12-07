@@ -13,3 +13,10 @@ var SCHEMA = {
 
 /** Khóa trong Script Properties lưu ID của file Google Sheets. */
 var PROP_SPREADSHEET_ID = 'SPREADSHEET_ID';
+
+/** Các lựa chọn dùng chung cho form (trình duyệt lấy qua getOptions). */
+var OPTIONS = {
+  ca: ['Sáng', 'Chiều', 'Tối'],
+  bo_phan: ['Pha chế', 'Phục vụ', 'Bếp', 'Thu ngân', 'Quản lý'],
+  tam_trang: ['😀', '🙂', '😐', '🙁']
+};
