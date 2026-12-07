@@ -55,11 +55,11 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 ### Task 7: Tổng hợp daily (quản lý)
 - Bộ lọc: khoảng ngày, người, bộ phận, ca. Hiện dạng thẻ, nổi bật các bản có "Vấn đề" hoặc "Cần hỗ trợ".
 - Kiểm tra quyền ở **máy chủ**: hàm trả lỗi nếu người gọi không phải `quan_ly`.
-- **Xong khi:** quản lý lọc được; nhân viên gọi hàm trực tiếp bị từ chối.
+- **Xong khi:** quản lý lọc được; nhân viên gọi hàm trực tiếp bị từ chối. ✅ Đã làm.
 
 ### Task 8: Ai chưa ghi hôm nay
 - Trên trang Tổng hợp: danh sách nhân viên `dang_lam` chưa có daily hôm nay.
-- **Xong khi:** danh sách đúng sau khi một người ghi xong thì biến mất khỏi danh sách.
+- **Xong khi:** danh sách đúng sau khi một người ghi xong thì biến mất khỏi danh sách. ✅ Đã làm.
 
 ## Giai đoạn 3: Câu chuyện & Góp ý
 

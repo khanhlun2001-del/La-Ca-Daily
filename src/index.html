@@ -78,6 +78,32 @@
         <p id="mine-empty" class="muted" hidden>Bạn chưa ghi daily nào trong khoảng này.</p>
         <button id="mine-more" class="btn" hidden>Xem thêm</button>
       </section>
+
+      <!-- Tổng hợp daily (quản lý) -->
+      <section id="view-daily-all" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Tổng hợp daily</h2>
+        <form id="all-filter" class="card filters">
+          <div class="row2">
+            <div><label for="f-from">Từ ngày</label><input id="f-from" type="date"></div>
+            <div><label for="f-to">Đến ngày</label><input id="f-to" type="date"></div>
+          </div>
+          <label for="f-staff">Nhân viên</label>
+          <select id="f-staff"><option value="">Tất cả</option></select>
+          <div class="row2">
+            <div><label for="f-bo-phan">Bộ phận</label><select id="f-bo-phan"><option value="">Tất cả</option></select></div>
+            <div><label for="f-ca">Ca</label><select id="f-ca"><option value="">Tất cả</option></select></div>
+          </div>
+          <label class="check"><input id="f-van-de" type="checkbox"> Chỉ xem bản có vấn đề / cần hỗ trợ</label>
+          <button type="submit" class="btn-primary">Lọc</button>
+        </form>
+        <div id="all-missing" class="card missing" hidden>
+          <strong id="all-missing-title"></strong>
+          <p id="all-missing-names"></p>
+        </div>
+        <p id="all-count" class="muted"></p>
+        <div id="all-list"></div>
+      </section>
     </main>
 
     <script>
@@ -85,7 +111,7 @@
 
       function $(id) { return document.getElementById(id); }
       function show(id) {
-        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine'].forEach(function (v) { $(v).hidden = (v !== id); });
+        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine', 'view-daily-all'].forEach(function (v) { $(v).hidden = (v !== id); });
       }
 
       /** Gọi hàm phía máy chủ, trả Promise. */
@@ -139,8 +165,58 @@
 
       var PAGES = {
         'daily-form': function () { showDailyForm(null); },
-        'daily-mine': function () { showMine(1); }
+        'daily-mine': function () { showMine(1); },
+        'daily-all': function () { showAll(true); }
       };
+
+      function fillSelect(sel, items, keepFirst) {
+        var current = sel.value;
+        sel.length = keepFirst ? 1 : 0;
+        items.forEach(function (it) {
+          sel.add(typeof it === 'string' ? new Option(it, it) : new Option(it.ten, it.id));
+        });
+        sel.value = current;
+        if (sel.selectedIndex === -1) sel.selectedIndex = 0;
+      }
+
+      /** reset = true: mở trang lần đầu, lọc mặc định là hôm nay. */
+      function showAll(reset) {
+        show('loading');
+        loadOptions().then(function (o) {
+          if (reset) {
+            $('all-filter').reset();
+            $('f-from').value = o.today;
+            $('f-to').value = o.today;
+          }
+          fillSelect($('f-bo-phan'), o.bo_phan, true);
+          fillSelect($('f-ca'), o.ca, true);
+          return callAuth('listAllDaily', {
+            from: $('f-from').value,
+            to: $('f-to').value,
+            nhan_vien_id: $('f-staff').value,
+            bo_phan: $('f-bo-phan').value,
+            ca: $('f-ca').value,
+            chiVanDe: $('f-van-de').checked
+          });
+        }).then(function (res) {
+          $('f-from').value = res.from;
+          $('f-to').value = res.to;
+          fillSelect($('f-staff'), res.staff, true);
+          $('all-missing').hidden = res.missing.length === 0;
+          $('all-missing-title').textContent = '⚠️ ' + res.missing.length + ' người chưa ghi daily ngày ' + formatDate(res.to) + ':';
+          $('all-missing-names').textContent = res.missing.map(function (m) { return m.ten; }).join(', ');
+          $('all-count').textContent = res.items.length + ' bản daily';
+          var list = $('all-list');
+          list.innerHTML = '';
+          res.items.forEach(function (d) { list.appendChild(dailyCard(d, { showName: true })); });
+          show('view-daily-all');
+        }).catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      $('all-filter').addEventListener('submit', function (e) {
+        e.preventDefault();
+        showAll(false);
+      });
 
       var EDITING = null;   // bản daily đang sửa (null = ghi mới)
       var MINE_PAGES = 1;

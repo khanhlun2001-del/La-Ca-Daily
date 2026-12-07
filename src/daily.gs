@@ -142,3 +142,50 @@ function listMyDaily(token, pages) {
     hasMore: mine.some(function (d) { return String(d.ngay) < from; })
   };
 }
+
+var MAX_RANGE_DAYS = 92;   // Tổng hợp: lọc tối đa khoảng ~3 tháng mỗi lần
+
+/**
+ * Tổng hợp daily (CHỈ QUẢN LÝ).
+ * filter: { from, to (yyyy-MM-dd), nhan_vien_id, bo_phan, ca, chiVanDe (true = chỉ bản có vấn đề / cần hỗ trợ) }
+ * Trả { from, to, items, staff (cho ô lọc), missing (người đang làm chưa ghi daily ngày "to") }.
+ */
+function listAllDaily(token, filter) {
+  requireManager(token);
+  filter = filter || {};
+  var today = todayVN_();
+  var isDate = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); };
+  var to = isDate(filter.to) ? String(filter.to) : today;
+  var from = isDate(filter.from) ? String(filter.from) : to;
+  if (from > to) { var t = from; from = to; to = t; }
+  var span = (new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000;
+  if (span > MAX_RANGE_DAYS) throw new Error('Chỉ lọc được tối đa ' + MAX_RANGE_DAYS + ' ngày mỗi lần.');
+
+  var staff = readAll('NhanVien').filter(function (nv) { return String(nv.ten).trim() && nv.id; });
+  var all = readAll('Daily');
+
+  var items = all.filter(function (d) {
+    var ngay = String(d.ngay);
+    if (ngay < from || ngay > to) return false;
+    if (filter.nhan_vien_id && String(d.nhan_vien_id) !== String(filter.nhan_vien_id)) return false;
+    if (filter.bo_phan && d.bo_phan !== filter.bo_phan) return false;
+    if (filter.ca && d.ca !== filter.ca) return false;
+    if (filter.chiVanDe && !String(d.van_de).trim() && !String(d.can_ho_tro).trim()) return false;
+    return true;
+  }).sort(sortNewest_).map(dailyForClient_);
+
+  var wroteOnTo = {};
+  all.forEach(function (d) { if (String(d.ngay) === to) wroteOnTo[String(d.nhan_vien_id)] = true; });
+  var missing = staff.filter(function (nv) { return isActive_(nv) && !wroteOnTo[String(nv.id)]; })
+    .map(function (nv) { return { id: nv.id, ten: nv.ten, bo_phan: nv.bo_phan }; })
+    .sort(function (a, b) { return String(a.ten).localeCompare(String(b.ten), 'vi'); });
+
+  return {
+    from: from,
+    to: to,
+    items: items,
+    staff: staff.map(function (nv) { return { id: nv.id, ten: nv.ten }; })
+      .sort(function (a, b) { return String(a.ten).localeCompare(String(b.ten), 'vi'); }),
+    missing: missing
+  };
+}

@@ -26,6 +26,13 @@
   .daily-card p { margin: 6px 0; white-space: pre-wrap; }
   .daily-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #eee3d6; padding-bottom: 6px; }
   .flag { background: #fff4e5; border-radius: 6px; padding: 4px 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row2 > *, .row2 input { min-width: 0; }
+  input[type=date] { font-size: 16px; padding: 12px 8px; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  .check input { width: auto; }
+  .missing { background: #fff4e5; margin: 12px 0; }
+  .missing p { margin: 4px 0 0; }
   select, input { width: 100%; font-size: 18px; padding: 12px; border: 1px solid #d8cbbb; border-radius: 8px; background: #fff; }
   .menu { display: grid; gap: 12px; margin: 16px 0; }
   .btn, .btn-primary {
