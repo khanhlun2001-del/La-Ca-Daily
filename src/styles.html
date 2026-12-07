@@ -1,5 +1,6 @@
 <style>
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -9,5 +10,19 @@
     background: #faf6f0;
   }
   .container { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
-  h1 { font-size: 28px; margin: 0 0 8px; }
+  h1 { font-size: 28px; margin: 0 0 16px; }
+  .muted { color: #7a6a5a; }
+  .error { color: #b3261e; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  select, input { width: 100%; font-size: 18px; padding: 12px; border: 1px solid #d8cbbb; border-radius: 8px; background: #fff; }
+  .menu { display: grid; gap: 12px; margin: 16px 0; }
+  .btn, .btn-primary {
+    display: block; width: 100%; text-align: center; text-decoration: none; cursor: pointer;
+    font-size: 18px; padding: 14px; border-radius: 10px; border: 1px solid #d8cbbb; background: #fff; color: inherit;
+  }
+  .btn-primary { background: #6b4226; color: #fff; border-color: #6b4226; font-weight: 600; margin-top: 16px; }
+  .menu .btn-primary { margin-top: 0; }
+  .btn-primary:disabled { opacity: .6; }
+  .btn-link { background: none; border: none; color: #6b4226; text-decoration: underline; font-size: 16px; padding: 8px 0; cursor: pointer; }
 </style>

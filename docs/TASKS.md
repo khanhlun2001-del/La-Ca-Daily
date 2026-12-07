@@ -30,11 +30,11 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 
 ### Task 4: Đăng nhập bằng mã PIN và phân quyền
 - Trang đăng nhập: chọn tên trong danh sách nhân viên `dang_lam` = TRUE, nhập mã PIN 6 số.
-- `auth.gs`: `login(nhanVienId, pin)` so sánh SHA-256 của (pin + muối lưu trong Script Properties) với `ma_pin_hash`; đúng thì tạo token ngẫu nhiên, lưu vào `CacheService` 12 giờ, trả token cho trình duyệt (lưu `localStorage`). Sai 5 lần liên tiếp thì khóa 15 phút.
+- `auth.gs`: `login(nhanVienId, pin)` so sánh SHA-256 của (pin + muối lưu trong Script Properties) với `ma_pin_hash`; đúng thì tạo token ngẫu nhiên, lưu vào `CacheService` 6 giờ (giới hạn tối đa của CacheService), trả token cho trình duyệt (lưu `localStorage`). Sai 5 lần liên tiếp thì khóa 15 phút.
 - Mọi hàm phía máy chủ nhận token và gọi `requireUser(token)` / `requireManager(token)`; không bao giờ tin tên hay vai trò gửi từ trình duyệt.
-- Hàm `setPin(nhanVienId, pin)` chạy tay trong trình soạn Apps Script để tạo mã cho người quản lý đầu tiên.
+- Hàm `taoQuanLyDauTien()` (chạy tay trong trình soạn Apps Script) tạo tài khoản quản lý đầu tiên.
 - Trang chủ hiện tên người dùng, nút Đăng xuất, và menu theo vai trò (PLAN.md mục 4).
-- **Xong khi:** đúng PIN vào được, sai PIN bị từ chối, nhân viên nghỉ việc không đăng nhập được; nhân viên không thấy menu quản lý và gọi hàm quản lý bị từ chối.
+- **Xong khi:** đúng PIN vào được, sai PIN bị từ chối, nhân viên nghỉ việc không đăng nhập được; nhân viên không thấy menu quản lý và gọi hàm quản lý bị từ chối. ✅ Đã làm.
 
 ## Giai đoạn 2: Daily
 

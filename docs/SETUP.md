@@ -49,6 +49,16 @@ Lấy link trang web: trong trình soạn Apps Script, **Triển khai → Quản
 
 Chạy lại `setupSheets` bao nhiêu lần cũng được, dữ liệu cũ không bị xóa.
 
+## Bước 5: Tạo tài khoản quản lý đầu tiên
+
+1. Trong trình soạn Apps Script, mở file **setup.gs**, tìm hàm **taoQuanLyDauTien**.
+2. Điền tên và mã PIN 6 số của bạn vào hai dòng `var TEN = '';` và `var PIN = '';` (ví dụ `var TEN = 'Khánh';`). Bấm **Lưu**.
+3. Chọn hàm **taoQuanLyDauTien**, bấm **Chạy**.
+4. Xóa PIN vừa điền (đổi lại thành `''`), bấm **Lưu**.
+5. Mở link Web App, chọn tên bạn, nhập PIN: thấy "Xin chào ..." và các nút quản lý là thành công.
+
+Nếu quên PIN: mở file Sheets, tab NhanVien, xóa dòng của bạn rồi làm lại bước này.
+
 ## Cập nhật sau này (giữ nguyên link)
 
 Mỗi lần `npm run deploy` sẽ tạo **link mới**. Để giữ nguyên link cũ cho nhân viên:
