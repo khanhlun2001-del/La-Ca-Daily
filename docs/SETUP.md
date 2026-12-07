@@ -40,6 +40,15 @@ Lần đầu, Google có thể hỏi quyền: gõ `npm run open` để mở trì
 
 Lấy link trang web: trong trình soạn Apps Script, **Triển khai → Quản lý triển khai**, sao chép **URL ứng dụng web** (kết thúc bằng `/exec`). Mở link đó thấy dòng **"Xin chào La Cà"** là thành công.
 
+## Bước 4: Tạo file dữ liệu Google Sheets
+
+1. Gõ `npm run open` để mở trình soạn Apps Script.
+2. Mở file **setup.gs**, ở thanh trên chọn hàm **setupSheets**, bấm **Chạy** (Run).
+3. Lần đầu Google hỏi quyền: bấm **Xem lại quyền → chọn tài khoản La Cà → Nâng cao → Đi tới La Ca Daily (không an toàn) → Cho phép**. (Cảnh báo "không an toàn" là bình thường vì đây là ứng dụng bạn tự tạo.)
+4. Xem **Nhật ký thực thi** bên dưới: có dòng "Xong! File dữ liệu: https://docs.google.com/..." Mở link đó thấy 4 tab **NhanVien, Daily, CauChuyen, GopY** là thành công. File nằm trong Google Drive của tài khoản La Cà.
+
+Chạy lại `setupSheets` bao nhiêu lần cũng được, dữ liệu cũ không bị xóa.
+
 ## Cập nhật sau này (giữ nguyên link)
 
 Mỗi lần `npm run deploy` sẽ tạo **link mới**. Để giữ nguyên link cũ cho nhân viên:
