@@ -26,7 +26,7 @@ Mỗi task nhỏ, làm xong là kiểm tra được. **Làm lần lượt, mỗi
 
 ### Task 3: Lớp dữ liệu `db.gs`
 - Hàm chung: `readAll(tab)`, `append(tab, obj)`, `updateById(tab, id, patch)`, `findBy(tab, field, value)`. Dòng trả về dạng object theo tên cột. `id` tạo bằng `Utilities.getUuid()`.
-- **Xong khi:** có hàm `testDb()` thêm rồi đọc lại một dòng thử thành công.
+- **Xong khi:** có hàm `testDb()` thêm rồi đọc lại một dòng thử thành công. ✅ Đã làm.
 
 ### Task 4: Đăng nhập bằng mã PIN và phân quyền
 - Trang đăng nhập: chọn tên trong danh sách nhân viên `dang_lam` = TRUE, nhập mã PIN 6 số.
