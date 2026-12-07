@@ -104,6 +104,27 @@
         <p id="all-count" class="muted"></p>
         <div id="all-list"></div>
       </section>
+
+      <!-- Câu chuyện La Cà -->
+      <section id="view-story" hidden>
+        <button class="btn-link back">← Về trang chủ</button>
+        <h2>Câu chuyện La Cà</h2>
+        <button id="story-add-open" class="btn manager-only">➕ Thêm cột mốc</button>
+        <form id="story-form" class="card" hidden>
+          <label for="s-ngay">Ngày</label>
+          <input id="s-ngay" type="date" required>
+          <label for="s-tieu-de">Tiêu đề *</label>
+          <input id="s-tieu-de" maxlength="200" required placeholder="Ví dụ: Ngày khai trương La Cà">
+          <label for="s-noi-dung">Nội dung</label>
+          <textarea id="s-noi-dung" rows="5" maxlength="5000"></textarea>
+          <label for="s-anh">Link ảnh (không bắt buộc)</label>
+          <input id="s-anh" type="url" placeholder="https://...">
+          <button type="submit" class="btn-primary">Lưu cột mốc</button>
+          <p id="story-error" class="error" hidden></p>
+        </form>
+        <ol id="story-list" class="timeline"></ol>
+        <p id="story-empty" class="muted" hidden>Chưa có cột mốc nào. Quản lý có thể thêm cột mốc đầu tiên.</p>
+      </section>
     </main>
 
     <script>
@@ -111,7 +132,7 @@
 
       function $(id) { return document.getElementById(id); }
       function show(id) {
-        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine', 'view-daily-all'].forEach(function (v) { $(v).hidden = (v !== id); });
+        ['loading', 'view-login', 'view-home', 'view-daily-form', 'view-daily-mine', 'view-daily-all', 'view-story'].forEach(function (v) { $(v).hidden = (v !== id); });
       }
 
       /** Gọi hàm phía máy chủ, trả Promise. */
@@ -166,8 +187,57 @@
       var PAGES = {
         'daily-form': function () { showDailyForm(null); },
         'daily-mine': function () { showMine(1); },
-        'daily-all': function () { showAll(true); }
+        'daily-all': function () { showAll(true); },
+        'story': showStory
       };
+
+      function showStory() {
+        show('loading');
+        $('story-form').hidden = true;
+        callAuth('listStory').then(function (items) {
+          var list = $('story-list');
+          list.innerHTML = '';
+          items.forEach(function (c) {
+            var li = el('li', 'card milestone');
+            li.appendChild(el('span', 'milestone-date', formatDate(c.ngay)));
+            li.appendChild(el('h3', '', c.tieu_de));
+            if (c.noi_dung) li.appendChild(el('p', '', c.noi_dung));
+            if (c.link_anh) {
+              var a = el('a', '', '🖼️ Xem ảnh');
+              a.href = c.link_anh;
+              a.target = '_blank';
+              a.rel = 'noopener';
+              li.appendChild(a);
+            }
+            list.appendChild(li);
+          });
+          $('story-empty').hidden = items.length > 0;
+          show('view-story');
+        }).catch(function (err) { $('loading').textContent = 'Lỗi: ' + err.message; });
+      }
+
+      $('story-add-open').addEventListener('click', function () {
+        $('story-form').reset();
+        $('story-error').hidden = true;
+        $('story-form').hidden = false;
+        $('s-tieu-de').focus();
+      });
+
+      $('story-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = e.target.querySelector('button[type=submit]');
+        btn.disabled = true;
+        $('story-error').hidden = true;
+        callAuth('addStory', {
+          ngay: $('s-ngay').value,
+          tieu_de: $('s-tieu-de').value,
+          noi_dung: $('s-noi-dung').value,
+          link_anh: $('s-anh').value
+        }).then(showStory).catch(function (err) {
+          $('story-error').textContent = err.message;
+          $('story-error').hidden = false;
+        }).finally(function () { btn.disabled = false; });
+      });
 
       function fillSelect(sel, items, keepFirst) {
         var current = sel.value;
